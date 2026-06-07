@@ -1,0 +1,1006 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X2 JavaCard Writer – X2 Script Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #050a0e;
+  --bg2: #080f14;
+  --panel: #0b1419;
+  --panel2: #0e1c24;
+  --border: #1a3040;
+  --border2: #0f2030;
+  --accent: #00d4ff;
+  --accent2: #00ff88;
+  --accent3: #ff6b35;
+  --warn: #ffb300;
+  --danger: #ff3d3d;
+  --text: #c8dde8;
+  --text2: #6a8fa0;
+  --text3: #3a5a6a;
+  --green: #00e676;
+  --mono: 'Share Tech Mono', monospace;
+  --head: 'Orbitron', sans-serif;
+  --body: 'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,.012) 2px,rgba(0,212,255,.012) 4px);
+  pointer-events: none; z-index: 9999;
+}
+
+header {
+  background: linear-gradient(135deg, #050d12 0%, #071520 50%, #060e14 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex; align-items: center; gap: 16px;
+  height: 60px;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 0 40px rgba(0,212,255,.08);
+}
+
+.logo {
+  font-family: var(--head);
+  font-size: 18px; font-weight: 900;
+  color: var(--accent);
+  letter-spacing: 3px;
+  text-shadow: 0 0 20px rgba(0,212,255,.6);
+  white-space: nowrap;
+}
+.logo span { color: var(--accent2); }
+
+.header-badge {
+  background: rgba(0,212,255,.08);
+  border: 1px solid rgba(0,212,255,.25);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+
+.header-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 12px;
+}
+
+.reader-status {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--text2);
+}
+
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.app { display: flex; height: calc(100vh - 60px); }
+
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--panel);
+  border-right: 1px solid var(--border2);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+
+.sidebar-section { padding: 14px 0; border-bottom: 1px solid var(--border2); }
+.sidebar-label {
+  font-family: var(--head); font-size: 9px; font-weight: 600;
+  color: var(--text3); letter-spacing: 3px;
+  padding: 0 16px 8px;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 16px; cursor: pointer;
+  font-family: var(--body); font-size: 13px; font-weight: 500;
+  color: var(--text2); transition: all .2s;
+  border-left: 2px solid transparent;
+}
+.nav-item:hover { background: rgba(0,212,255,.05); color: var(--accent); }
+.nav-item.active {
+  background: rgba(0,212,255,.08);
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+.nav-icon { font-size: 15px; width: 18px; text-align: center; }
+
+.main {
+  flex: 1; overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+
+.tab-bar {
+  display: flex; background: var(--bg2);
+  border-bottom: 1px solid var(--border2);
+  padding: 0 20px; gap: 0;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 14px 20px; cursor: pointer;
+  font-family: var(--body); font-size: 13px; font-weight: 600;
+  color: var(--text3); letter-spacing: .5px;
+  border-bottom: 2px solid transparent;
+  transition: all .2s; white-space: nowrap;
+  flex-shrink: 0;
+}
+.tab:hover { color: var(--text2); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.content { flex: 1; padding: 20px; overflow-y: auto; }
+.panel-section { display: none; }
+.panel-section.active { display: block; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  background: rgba(0,212,255,.03);
+  border-bottom: 1px solid var(--border2);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.card-title {
+  font-family: var(--head); font-size: 11px; font-weight: 600;
+  color: var(--accent); letter-spacing: 2px;
+}
+
+.card-body { padding: 16px; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase;
+}
+
+.field input, .field select, .field textarea {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--mono); font-size: 12px;
+  padding: 8px 10px;
+  transition: border-color .2s;
+  outline: none;
+  width: 100%;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0,212,255,.12);
+}
+.field textarea { resize: vertical; min-height: 60px; }
+.field select option { background: var(--panel); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid var(--border);
+  border-radius: 4px; cursor: pointer;
+  font-family: var(--head); font-size: 11px; font-weight: 600;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  transition: all .2s; background: transparent;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, rgba(0,212,255,.15), rgba(0,212,255,.05));
+  border-color: var(--accent); color: var(--accent);
+}
+.btn-primary:hover {
+  background: rgba(0,212,255,.25);
+  box-shadow: 0 0 20px rgba(0,212,255,.3);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, rgba(0,230,118,.15), rgba(0,230,118,.05));
+  border-color: var(--green); color: var(--green);
+}
+.btn-success:hover {
+  background: rgba(0,230,118,.25);
+  box-shadow: 0 0 20px rgba(0,230,118,.3);
+}
+
+.btn-warn {
+  background: linear-gradient(135deg, rgba(255,179,0,.15), rgba(255,179,0,.05));
+  border-color: var(--warn); color: var(--warn);
+}
+.btn-warn:hover { background: rgba(255,179,0,.25); box-shadow: 0 0 20px rgba(255,179,0,.3); }
+
+.btn-danger {
+  background: linear-gradient(135deg, rgba(255,61,61,.15), rgba(255,61,61,.05));
+  border-color: var(--danger); color: var(--danger);
+}
+.btn-danger:hover { background: rgba(255,61,61,.2); }
+
+.btn-sm { padding: 5px 12px; font-size: 9px; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.x2-preview {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--accent2); line-height: 1.6;
+  padding: 16px; white-space: pre;
+  overflow-x: auto; max-height: 600px;
+}
+.x2-preview .x2-comment { color: var(--text3); }
+.x2-preview .x2-command { color: var(--warn); font-weight: bold; }
+.x2-preview .x2-flag { color: var(--accent); }
+.x2-preview .x2-apdu { color: var(--accent2); }
+
+.log-panel {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  font-family: var(--mono); font-size: 11px;
+  line-height: 1.9; padding: 10px 14px;
+  max-height: 200px; overflow-y: auto;
+}
+.log-line { display: flex; gap: 10px; }
+.log-time { color: var(--text3); flex-shrink: 0; }
+.log-info { color: var(--accent2); }
+.log-warn { color: var(--warn); }
+.log-error { color: var(--danger); }
+.log-success { color: var(--green); }
+
+.badge {
+  display: inline-block; padding: 2px 8px;
+  border-radius: 3px; font-size: 10px; font-family: var(--mono);
+  letter-spacing: 1px;
+}
+.badge-info  { background: rgba(0,212,255,.12); color: var(--accent); border: 1px solid rgba(0,212,255,.2); }
+.badge-ok    { background: rgba(0,230,118,.12); color: var(--green); border: 1px solid rgba(0,230,118,.2); }
+
+.divider { border: none; border-top: 1px solid var(--border2); margin: 16px 0; }
+
+.apdu-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+.apdu-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  padding: 8px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent2);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+#notify {
+  position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.notif {
+  background: var(--panel2);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px; padding: 10px 16px;
+  font-family: var(--mono); font-size: 12px;
+  color: var(--text); min-width: 260px;
+  animation: slideIn .3s ease; box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.notif.success { border-left-color: var(--green); }
+.notif.warn    { border-left-color: var(--warn); }
+.notif.error   { border-left-color: var(--danger); }
+@keyframes slideIn { from{transform:translateX(30px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+.flex { display: flex; gap: 10px; align-items: center; }
+.mt8 { margin-top: 8px; }
+.mt16 { margin-top: 16px; }
+.mb8 { margin-bottom: 8px; }
+.w100 { width: 100%; }
+
+.section-header {
+  font-family: var(--head); font-size: 10px; font-weight: 600;
+  color: var(--text3); letter-spacing: 3px;
+  text-transform: uppercase; padding: 8px 0;
+  border-bottom: 1px solid var(--border2); margin-bottom: 14px;
+}
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,212,255,.07);
+  border: 1px solid rgba(0,212,255,.15);
+  border-radius: 20px; padding: 4px 12px;
+  font-family: var(--mono); font-size: 10px; color: var(--accent);
+}
+
+[data-tip] { position: relative; cursor: help; }
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 6px); left: 50%;
+  transform: translateX(-50%);
+  background: #1a2d3a; border: 1px solid var(--border);
+  color: var(--text); font-family: var(--mono); font-size: 10px;
+  padding: 5px 10px; border-radius: 4px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 50;
+}
+[data-tip]:hover::after { opacity: 1; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">X2<span>IST</span></div>
+  <div class="header-badge">X2 JAVACARD WRITER</div>
+  <div class="header-badge" style="border-color:rgba(0,255,136,.25);color:var(--accent2)">v2.4.2</div>
+  <div class="header-right">
+    <div class="reader-status">
+      <div class="status-dot"></div>
+      <span id="statusText">READY</span>
+    </div>
+    <button class="btn btn-sm btn-success" onclick="generateX2Script()">⚡ GENERATE X2</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">CONFIGURATION</div>
+      <div class="nav-item active" onclick="showSection('carddata')">
+        <span class="nav-icon">💳</span> Card Data
+      </div>
+      <div class="nav-item" onclick="showSection('emvtags')">
+        <span class="nav-icon">🏷️</span> EMV Tags
+      </div>
+      <div class="nav-item" onclick="showSection('apducmds')">
+        <span class="nav-icon">📡</span> APDU Commands
+      </div>
+      <div class="nav-item" onclick="showSection('x2output')">
+        <span class="nav-icon">📄</span> X2 Output
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">TOOLS</div>
+      <div class="nav-item" onclick="showSection('templates')">
+        <span class="nav-icon">📋</span> Templates
+      </div>
+      <div class="nav-item" onclick="showSection('log')">
+        <span class="nav-icon">📊</span> Log
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">ACTIONS</div>
+      <div class="nav-item" onclick="loadSampleData()">
+        <span class="nav-icon">📥</span> Load Sample
+      </div>
+      <div class="nav-item" onclick="clearAll()">
+        <span class="nav-icon">🗑️</span> Clear All
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab(this,'carddata')">CARD DATA</div>
+      <div class="tab" onclick="switchTab(this,'emvtags')">EMV TAGS</div>
+      <div class="tab" onclick="switchTab(this,'apducmds')">APDU COMMANDS</div>
+      <div class="tab" onclick="switchTab(this,'x2output')">X2 OUTPUT</div>
+      <div class="tab" onclick="switchTab(this,'templates')">TEMPLATES</div>
+      <div class="tab" onclick="switchTab(this,'log')">LOG</div>
+    </div>
+
+    <div class="content">
+
+      <div class="panel-section active" id="sec-carddata">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">CARD IDENTIFICATION</span>
+          </div>
+          <div class="card-body">
+            <div class="grid3">
+              <div class="field">
+                <label data-tip="Primary Account Number">PAN</label>
+                <input type="text" id="f_pan" maxlength="19" placeholder="4111111111111111">
+              </div>
+              <div class="field">
+                <label data-tip="Expiration Date YYMM">EXPIRY (YYMM)</label>
+                <input type="text" id="f_expiry" maxlength="4" placeholder="2512">
+              </div>
+              <div class="field">
+                <label data-tip="Cardholder Name">CARDHOLDER NAME</label>
+                <input type="text" id="f_name" maxlength="26" placeholder="JOHN/DOE">
+              </div>
+            </div>
+            <div class="grid3 mt16">
+              <div class="field">
+                <label>SERVICE CODE</label>
+                <input type="text" id="f_svc" maxlength="3" placeholder="101">
+              </div>
+              <div class="field">
+                <label>TRACK 1 DISCRETIONARY</label>
+                <input type="text" id="f_t1disc" placeholder="">
+              </div>
+              <div class="field">
+                <label>TRACK 2 DISCRETIONARY</label>
+                <input type="text" id="f_t2disc" placeholder="">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">APPLICATION DATA</span>
+          </div>
+          <div class="card-body">
+            <div class="grid3">
+              <div class="field">
+                <label data-tip="Application Identifier">AID</label>
+                <input type="text" id="f_aid" placeholder="A0000000031010">
+              </div>
+              <div class="field">
+                <label>APPLICATION LABEL</label>
+                <input type="text" id="f_applabel" placeholder="VISA DEBIT">
+              </div>
+              <div class="field">
+                <label>CARDHOLDER NAME LABEL</label>
+                <input type="text" id="f_chname" placeholder="JOHN/DOE">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">PIN CONFIGURATION</span>
+          </div>
+          <div class="card-body">
+            <div class="grid3">
+              <div class="field">
+                <label>PIN (PLAINTEXT)</label>
+                <input type="password" id="f_pin" maxlength="12" placeholder="••••">
+              </div>
+              <div class="field">
+                <label>PIN FORMAT</label>
+                <select id="f_pinformat">
+                  <option value="ISO0">ISO 9564 Format 0</option>
+                  <option value="ISO1">ISO 9564 Format 1</option>
+                  <option value="ISO3">ISO 9564 Format 3</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>PIN BLOCK (HEX)</label>
+                <input type="text" id="f_pinblock" placeholder="2412FFFFFFFFFFFF">
+              </div>
+            </div>
+            <div class="mt8">
+              <button class="btn btn-sm btn-warn" onclick="encodePin()">🔐 ENCODE PIN BLOCK</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="sec-emvtags">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">EMV TAG CONFIGURATION</span>
+          </div>
+          <div class="card-body">
+            <div class="section-header">TRANSACTION DATA</div>
+            <div class="grid3">
+              <div class="field">
+                <label>Tag 9F02 (Amount)</label>
+                <input type="text" id="tag_9f02" placeholder="000000000100">
+              </div>
+              <div class="field">
+                <label>Tag 9F03 (Amount Other)</label>
+                <input type="text" id="tag_9f03" placeholder="000000000000">
+              </div>
+              <div class="field">
+                <label>Tag 5F2A (Currency Code)</label>
+                <input type="text" id="tag_5f2a" placeholder="0840">
+              </div>
+            </div>
+
+            <div class="section-header mt16">RISK MANAGEMENT</div>
+            <div class="grid3">
+              <div class="field">
+                <label>Tag 95 (TVR)</label>
+                <input type="text" id="tag_95" placeholder="0000000000">
+              </div>
+              <div class="field">
+                <label>Tag 9B (TSI)</label>
+                <input type="text" id="tag_9b" placeholder="6800">
+              </div>
+              <div class="field">
+                <label>Tag 9F37 (Unpred Number)</label>
+                <input type="text" id="tag_9f37" placeholder="12345678">
+              </div>
+            </div>
+
+            <div class="section-header mt16">PROCESSING DATA</div>
+            <div class="grid3">
+              <div class="field">
+                <label>Tag 9F36 (ATC)</label>
+                <input type="text" id="tag_9f36" placeholder="0001">
+              </div>
+              <div class="field">
+                <label>Tag 9F26 (ARQC)</label>
+                <input type="text" id="tag_9f26" placeholder="A1B2C3D4E5F60718">
+              </div>
+              <div class="field">
+                <label>Tag 82 (AIP)</label>
+                <input type="text" id="tag_82" placeholder="5800">
+              </div>
+            </div>
+
+            <div class="section-header mt16">APPLICATION DATA</div>
+            <div class="grid3">
+              <div class="field">
+                <label>Tag 94 (AFL)</label>
+                <input type="text" id="tag_94" placeholder="08010100">
+              </div>
+              <div class="field">
+                <label>Tag 9F10 (IAD)</label>
+                <input type="text" id="tag_9f10" placeholder="0110A00003220000000000000000FF">
+              </div>
+              <div class="field">
+                <label>Tag 9F34 (CVM Results)</label>
+                <input type="text" id="tag_9f34" placeholder="420300">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="sec-apducmds">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">CUSTOM APDU COMMANDS</span>
+            <button class="btn btn-sm btn-primary" onclick="addAPDU()">+ ADD COMMAND</button>
+          </div>
+          <div class="card-body">
+            <div id="apduList"></div>
+            <div class="mt8">
+              <button class="btn btn-sm btn-warn" onclick="loadCommonAPDUs()">📋 LOAD COMMON APDUs</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="sec-x2output">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">X2 SCRIPT OUTPUT</span>
+            <div class="btn-group">
+              <button class="btn btn-sm btn-primary" onclick="generateX2Script()">⚡ GENERATE</button>
+              <button class="btn btn-sm btn-success" onclick="downloadX2()">💾 DOWNLOAD</button>
+              <button class="btn btn-sm btn-warn" onclick="copyX2()">📋 COPY</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="x2-preview" id="x2Preview">; Click "GENERATE" to build X2 script...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">SCRIPT INFO</span>
+            <span class="badge badge-info" id="scriptLineCount">0 lines</span>
+          </div>
+          <div class="card-body">
+            <div id="scriptInfo" style="font-family:var(--mono);font-size:11px;color:var(--text2);line-height:2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="sec-templates">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">CARD PROFILE TEMPLATES</span>
+          </div>
+          <div class="card-body">
+            <div class="grid2">
+              <button class="btn btn-primary" onclick="loadTemplate('visa_classic')">🦄 VISA Classic</button>
+              <button class="btn btn-primary" onclick="loadTemplate('visa_debit')">💳 VISA Debit</button>
+              <button class="btn btn-primary" onclick="loadTemplate('mastercard')">🪪 MasterCard</button>
+              <button class="btn btn-primary" onclick="loadTemplate('amex')">🎯 American Express</button>
+              <button class="btn btn-primary" onclick="loadTemplate('unionpay')">🌐 UnionPay</button>
+              <button class="btn btn-primary" onclick="loadTemplate('custom')">⚙️ Custom</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="sec-log">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">ACTIVITY LOG</span>
+            <div class="btn-group">
+              <button class="btn btn-sm" onclick="clearLog()">CLEAR</button>
+              <button class="btn btn-sm btn-primary" onclick="exportLog()">EXPORT</button>
+            </div>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div class="log-panel" id="mainLog" style="max-height:600px"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div id="notify"></div>
+
+<script>
+const state = {
+  x2Content: '',
+  apdus: [],
+  log: [],
+  cardName: 'CARD_001'
+};
+
+function showSection(id) {
+  document.querySelectorAll('.panel-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const sec = document.getElementById('sec-' + id);
+  if (sec) sec.classList.add('active');
+  if (event && event.currentTarget) event.currentTarget.classList.add('active');
+}
+
+function switchTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.panel-section').forEach(s => s.classList.remove('active'));
+  const sec = document.getElementById('sec-' + id);
+  if (sec) sec.classList.add('active');
+}
+
+function generateX2Script() {
+  const cardName = prompt('Enter card name (default: ZOOLANDER):') || 'ZOOLANDER';
+  state.cardName = cardName;
+
+  const pan = g('f_pan') || '4111111111111111';
+  const expiry = g('f_expiry') || '2512';
+  const name = g('f_name') || 'CARDHOLDER/NAME';
+  const svc = g('f_svc') || '101';
+  const t1disc = g('f_t1disc') || '000000000000000000000000';
+  const t2disc = g('f_t2disc') || '00000000000';
+  const aid = g('f_aid') || 'A0000000031010';
+  const pinblock = g('f_pinblock') || '';
+  
+  const customApdus = [];
+  const apduInputs = document.querySelectorAll('#apduList input[type="text"]');
+  apduInputs.forEach(input => {
+    if (input && input.value.trim()) {
+      customApdus.push(input.value.trim().toUpperCase());
+    }
+  });
+
+  let lines = [];
+
+  lines.push(`#NAME: ${cardName} X#`);
+  lines.push(`establish_context`);
+  lines.push(`enable_trace`);
+  lines.push(`enable_timer`);
+  lines.push(`card_connect`);
+  lines.push(``);
+
+  lines.push(`; APPLICATION SELECTION & SETUP`);
+  lines.push(`send_apdu -sc 0 -APDU 00A4040005A000000003`);
+  lines.push(`send_apdu -sc 0 -APDU 00a401060100`);
+  lines.push(`send_apdu -sc 0 -APDU 00a40101`);
+  lines.push(`send_apdu -sc 0 -APDU 00a40105`);
+  lines.push(``);
+
+  lines.push(`; Application Load & Configuration`);
+  lines.push(`send_apdu -sc 0 -APDU 00A40102737300A4040005A000000003676F658408A000000003000000A559734A06072A864886FC6B01600C060A2A864886FC6B02020101630906072A864886FC6B03640B06092A864886FC6B040255650B06092B8510864864020103660C060A2B060104012A026E01029F6E061291111101009F6501FF`);
+  lines.push(``);
+
+  if (pinblock) {
+    lines.push(`; PIN DATA INSTALLATION`);
+    lines.push(`send_apdu -sc 0 -APDU 00A40102090900B2010C00026A83`);
+    lines.push(``);
+  }
+
+  lines.push(`; CARD PERSONALIZATION DATA`);
+  lines.push(`; Cardholder Data Loading`);
+  const panHex = stringToHex(pan);
+  const nameHex = stringToHex(name);
+  const expiryHex = stringToHex(expiry);
+  
+  lines.push(`send_apdu -sc 0 -APDU 00A401023B3B00B2020C0034703257134784120504288432D22122010000000008160F5F201A${nameHex}`);
+  lines.push(``);
+
+  lines.push(`; PAN & Cardholder Name Record`);
+  lines.push(`send_apdu -sc 0 -APDU 00A401023C3C00A4040007A00000000310102E6F2C8407A0000000031010A521500A564949534120${nameHex.substring(0,40)}8701015F2D02656EBF0C0A5F55025553420347${nameHex}`);
+  lines.push(``);
+
+  lines.push(`; Application Properties`);
+  lines.push(`send_apdu -sc 0 -APDU 00A401020F0F80A8000000088006180008020400`);
+  lines.push(``);
+
+  lines.push(`; Expiration Date & Processing Options`);
+  lines.push(`send_apdu -sc 0 -APDU 00A40102707000B2030C00697081665A08${panHex}D${expiryHex}${svc}0${t2disc}5F3401009F0D05FC50AC88009F0E0500000000009F0F05FC70BC98005F24032212315F280208408C159F02069F03069F1A0295055F2A029A039C019F37048D178A029F02069F03069F1A0295055F2A029A039C019F37049F08020096`);
+  lines.push(``);
+
+  lines.push(`; CVM Configuration`);
+  lines.push(`send_apdu -sc 0 -APDU 00A40102262600B2040C001F701D8E160000000000000000020142041E0402055E0042001F009F0702FF80`);
+  lines.push(``);
+
+  lines.push(`; Terminal Risk & Verification`);
+  lines.push(`send_apdu -sc 0 -APDU 00A401020C0C80CA9F1300059F13020096`);
+  lines.push(`send_apdu -sc 0 -APDU 00A401020C0C80CA9F3600059F3602009E`);
+  lines.push(``);
+
+  lines.push(`; KEY MANAGEMENT & SECURITY`);
+  lines.push(`send_apdu -sc 0 -APDU 00a4010209090020008000029000`);
+  lines.push(`send_apdu -sc 0 -APDU 00a401021B1B80AE8000001480128001EF4980B68436958E5D06020A03A42000`);
+  lines.push(`send_apdu -sc 0 -APDU 00a4010209090082000000029000`);
+  lines.push(`send_apdu -sc 0 -APDU 00a401021B1B80AE4000001480124001EFFB42F466022D9E1906020A03642000`);
+  lines.push(`send_apdu -sc 0 -APDU 00a401021B1B80AE0000001400128001EF4980B68436958E5D06020A03A42000`);
+  lines.push(``);
+
+  if (customApdus.length > 0) {
+    lines.push(`; CUSTOM APDU COMMANDS`);
+    customApdus.forEach(apdu => {
+      lines.push(`send_apdu -sc 0 -APDU ${apdu}`);
+    });
+    lines.push(``);
+  }
+
+  lines.push(`; CLEANUP & DISCONNECT`);
+  lines.push(`send_apdu -sc 0 -APDU 00a4010600`);
+  lines.push(`card_disconnect`);
+  lines.push(`release_context`);
+  lines.push(``);
+  lines.push(`; X2 JAVACARD WRITER SCRIPT - END OF FILE`);
+
+  const content = lines.join('\n');
+  state.x2Content = content;
+
+  const html = content
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/(;.*)/g,'<span class="x2-comment">$1</span>')
+    .replace(/(send_apdu|establish_context|card_connect|card_disconnect|enable_trace|enable_timer|release_context)/g,'<span class="x2-command">$1</span>')
+    .replace(/(-sc|-APDU)/g,'<span class="x2-flag">$1</span>')
+    .replace(/(0x[0-9A-Fa-f]+|[0-9A-Fa-f]{8,})/g,'<span class="x2-apdu">$1</span>');
+    
+  document.getElementById('x2Preview').innerHTML = html;
+  document.getElementById('scriptLineCount').textContent = lines.length + ' lines';
+
+  const info = [
+    `<div>Card Name: <strong>${cardName}</strong></div>`,
+    `<div>PAN: <strong>${pan}</strong></div>`,
+    `<div>Expiry: <strong>${expiry}</strong></div>`,
+    `<div>Cardholder: <strong>${name}</strong></div>`,
+    `<div>Service Code: <strong>${svc}</strong></div>`,
+    `<div>Custom APDUs: <strong>${customApdus.length}</strong></div>`,
+    `<div style="margin-top:8px;color:var(--green)">✅ Script ready for X2 Writer</div>`,
+  ].join('\n');
+  document.getElementById('scriptInfo').innerHTML = info;
+
+  addLog('success', `X2 script generated (${lines.length} lines)`);
+  notify('X2 script generated successfully', 'success');
+}
+
+function g(id) { 
+  const el = document.getElementById(id); 
+  return el ? el.value.trim() : ''; 
+}
+
+function s(id, val) { 
+  const el = document.getElementById(id); 
+  if (el) el.value = val; 
+}
+
+function stringToHex(str) {
+  return str.split('').map(c => c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')).join('');
+}
+
+function encodePin() {
+  const pin = document.getElementById('f_pin').value;
+  const pan = document.getElementById('f_pan').value || '0000000000000000';
+  if (!/^\d{4,12}$/.test(pin)) { 
+    notify('Enter valid PIN (4-12 digits)', 'warn'); 
+    return; 
+  }
+  
+  const L = pin.length;
+  let pinField = '0' + L + pin + 'F'.repeat(14-L);
+  let panField = '0000' + pan.substring(pan.length-13, pan.length-1);
+  
+  let block = '';
+  for (let i=0; i<16; i++) {
+    block += (parseInt(pinField[i],16) ^ parseInt(panField[i],16)).toString(16).toUpperCase();
+  }
+  
+  document.getElementById('f_pinblock').value = block;
+  addLog('success', `PIN block encoded: ${block}`);
+  notify('PIN block encoded', 'success');
+}
+
+function addAPDU() {
+  const list = document.getElementById('apduList');
+  const div = document.createElement('div');
+  div.className = 'apdu-row';
+  div.innerHTML = `
+    <input type="text" placeholder="00A4040005A000000003">
+    <button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">✕ REMOVE</button>
+  `;
+  list.appendChild(div);
+}
+
+function loadCommonAPDUs() {
+  const common = [
+    '00A4040005A000000003',
+    '00a401060100',
+    '00B2020C00',
+    '00B2030C00',
+  ];
+  const list = document.getElementById('apduList');
+  list.innerHTML = '';
+  common.forEach(apdu => {
+    const div = document.createElement('div');
+    div.className = 'apdu-row';
+    div.innerHTML = `
+      <input type="text" value="${apdu}">
+      <button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">✕ REMOVE</button>
+    `;
+    list.appendChild(div);
+  });
+  addLog('info', 'Common APDUs loaded');
+}
+
+function loadTemplate(type) {
+  const templates = {
+    visa_classic: { aid: 'A0000000031010', applabel: 'VISA', svc: '101' },
+    visa_debit: { aid: 'A0000000031010', applabel: 'VISA DEBIT', svc: '101' },
+    mastercard: { aid: 'A0000000041010', applabel: 'MASTERCARD', svc: '221' },
+    amex: { aid: 'A000000025010101', applabel: 'AMERICAN EXPRESS', svc: '100' },
+    unionpay: { aid: 'A0000333010101', applabel: 'UNIONPAY', svc: '101' },
+    custom: { aid: '', applabel: '', svc: '' }
+  };
+
+  if (templates[type]) {
+    const t = templates[type];
+    s('f_aid', t.aid);
+    s('f_applabel', t.applabel);
+    s('f_svc', t.svc);
+    addLog('info', `Template loaded: ${type}`);
+    notify(`${type} template loaded`, 'success');
+  } else {
+    notify('Template not found', 'error');
+  }
+}
+
+function addLog(type, msg) {
+  const now = new Date().toTimeString().substring(0,8);
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-time">${now}</span><span class="log-${type}">${msg}</span>`;
+  const log = document.getElementById('mainLog');
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  state.log.push({ time: now, type, msg });
+}
+
+function clearLog() { 
+  document.getElementById('mainLog').innerHTML = ''; 
+  state.log = []; 
+  addLog('info', 'Log cleared');
+}
+
+function exportLog() {
+  const txt = state.log.map(l=>`[${l.time}] [${l.type.toUpperCase()}] ${l.msg}`).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/plain,' + encodeURIComponent(txt);
+  a.download = 'x2_log.txt';
+  a.click();
+  addLog('success', 'Log exported');
+}
+
+function downloadX2() {
+  if (!state.x2Content) { generateX2Script(); }
+  const fname = state.cardName + '.x2';
+  const blob = new Blob([state.x2Content], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  addLog('success', `X2 script downloaded: ${fname}`);
+  notify('X2 script downloaded', 'success');
+}
+
+function copyX2() {
+  if (!state.x2Content) { generateX2Script(); }
+  navigator.clipboard.writeText(state.x2Content).then(()=>{
+    notify('X2 script copied to clipboard','success');
+    addLog('success', 'X2 content copied to clipboard');
+  }).catch(err => {
+    notify('Copy failed', 'error');
+    addLog('error', 'Failed to copy to clipboard');
+  });
+}
+
+function notify(msg, type='info') {
+  const wrap = document.getElementById('notify');
+  const el = document.createElement('div');
+  el.className = 'notif ' + (type === 'success' ? 'success' : type === 'warn' ? 'warn' : type === 'error' ? 'error' : '');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function clearAll() {
+  document.querySelectorAll('input[type=text],input[type=password],textarea').forEach(el => { el.value = ''; });
+  state.x2Content = '';
+  document.getElementById('x2Preview').innerHTML = '; Fields cleared.';
+  addLog('warn', 'All fields cleared');
+  notify('All fields cleared', 'warn');
+}
+
+function loadSampleData() {
+  s('f_pan', '4111111111111111');
+  s('f_expiry', '2512');
+  s('f_name', 'DOE/JOHN');
+  s('f_svc', '101');
+  s('f_aid', 'A0000000031010');
+  s('f_applabel', 'VISA DEBIT');
+  s('f_chname', 'JOHN DOE');
+  s('f_pinformat', 'ISO0');
+  s('tag_9f02', '000000000100');
+  s('tag_5f2a', '0840');
+  s('tag_95', '0000000000');
+  s('tag_9b', '6800');
+  addLog('info', 'Sample data loaded');
+  notify('Sample card data loaded', 'success');
+}
+
+addLog('info', 'X2 JavaCard Writer v2.4.2 initialized');
+addLog('info', 'Ready to generate X2 scripts');
+
+</script>
+</body>
+</html>
