@@ -90,10 +90,10 @@ header {
 
 .status-dot {
   width: 8px; height: 8px; border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 8px var(--green);
+  background: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
 }
-.status-dot.offline { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+.status-dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .status-dot.busy { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
 
 .app { display: flex; height: calc(100vh - 60px); }
@@ -252,6 +252,12 @@ header {
   border-color: var(--danger); color: var(--danger);
 }
 .btn-danger:hover { background: rgba(255,61,61,.2); }
+
+.btn-info {
+  background: linear-gradient(135deg, rgba(0,212,255,.15), rgba(0,212,255,.05));
+  border-color: var(--accent); color: var(--accent);
+}
+.btn-info:hover { background: rgba(0,212,255,.25); }
 
 .btn-sm { padding: 5px 12px; font-size: 9px; }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
@@ -425,7 +431,7 @@ header {
 <header>
   <div class="logo">X2<span>IST</span></div>
   <div class="header-badge">J2A040 ENHANCED</div>
-  <div class="header-badge" style="border-color:rgba(0,255,136,.25);color:var(--accent2)">v3.0.0</div>
+  <div class="header-badge" style="border-color:rgba(0,255,136,.25);color:var(--accent2)">v3.0.1</div>
   <div class="header-right">
     <div class="reader-status">
       <div class="status-dot" id="statusDot"></div>
@@ -521,7 +527,7 @@ header {
           </div>
           <div class="card-body">
             <div id="cardPreview" class="card-data-preview" style="display:none">Loading...</div>
-            <div style="color:var(--text3);text-align:center;padding:20px">No card data loaded</div>
+            <div id="noCardMsg" style="color:var(--text3);text-align:center;padding:20px">No card data loaded</div>
           </div>
         </div>
       </div>
@@ -828,7 +834,7 @@ header {
         </div>
       </div>
 
-      <!-- ═��══════════════════════ APDU COMMANDS ════════════════════════ -->
+      <!-- ════════════════════════ APDU COMMANDS ════════════════════════ -->
       <div class="panel-section" id="sec-apducmds">
         <div class="card">
           <div class="card-header">
@@ -888,9 +894,9 @@ header {
 <div id="notify"></div>
 
 <script>
-// ═══════════════════════════════════════════��═══════════════════════
+// ═════════════════════════════════════════════════════════════════════════════════
 // STATE & CONFIGURATION
-// ═══════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════════════════
 const state = {
   x2Content: '',
   istContent: '',
@@ -903,10 +909,9 @@ const state = {
   cardPresent: false
 };
 
-// J2A040 EMV Tag Mappings
+// J2A040 EMV Tag Mappings (FIXED: Removed duplicate '5F34')
 const J2A040_TAGS = {
   '5A': { name: 'PAN', field: 'f_pan' },
-  '5F34': { name: 'CVM Results', field: 'tag_9f34' },
   '5F20': { name: 'Cardholder Name', field: 'f_name' },
   '5F2A': { name: 'Currency Code', field: 'tag_5f2a' },
   '5F2D': { name: 'Language Preference', field: null },
@@ -933,15 +938,15 @@ const J2A040_TAGS = {
   '9F6E': { name: 'Form Factor Indicator', field: null }
 };
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // UI NAVIGATION
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function showSection(id) {
   document.querySelectorAll('.panel-section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const sec = document.getElementById('sec-' + id);
   if (sec) sec.classList.add('active');
-  event.currentTarget && event.currentTarget.classList.add('active');
+  if (event && event.currentTarget) event.currentTarget.classList.add('active');
 }
 
 function switchTab(el, id) {
@@ -952,16 +957,14 @@ function switchTab(el, id) {
   if (sec) sec.classList.add('active');
 }
 
-// ─────────────────────────────────────────────────────────────────
-// READER CONNECTIVITY (SIMULATED - WebUSB/PCSC simulation)
-// ─────────────────────────────────────────────────────────────────
-async function scanReaders() {
+// ─────────────────────────────────────────────────────────────────────────────────
+// READER CONNECTIVITY
+// ─────────────────────────────────────────────────────────────────────────────────
+function scanReaders() {
   addLog('info', 'Scanning for card readers...');
   notify('Scanning for readers...', 'info');
   
-  // Simulate reader detection
   setTimeout(() => {
-    // In real implementation, use WebUSB or Node.js PCSC library
     state.readerConnected = true;
     updateReaderStatus('Omnikey 5427 (Simulated)');
     addLog('success', 'Card reader found: Omnikey 5427');
@@ -969,6 +972,9 @@ async function scanReaders() {
     
     document.getElementById('btnReadCard').disabled = false;
     document.getElementById('btnRefresh').disabled = false;
+    document.getElementById('btnWriteCard').disabled = false;
+    document.getElementById('btnWriteAPDU').disabled = false;
+    document.getElementById('btnWriteFormat').disabled = false;
   }, 1500);
 }
 
@@ -978,8 +984,9 @@ function connectReader() {
 
 function updateReaderStatus(readerName) {
   state.currentReader = readerName;
-  document.getElementById('statusDot').classList.remove('offline', 'busy');
-  document.getElementById('statusDot').classList.add('ok');
+  const dot = document.getElementById('statusDot');
+  dot.classList.remove('busy');
+  dot.classList.add('ok');
   document.getElementById('statusText').textContent = 'CONNECTED';
   document.getElementById('readerStatus').textContent = readerName;
 }
@@ -989,22 +996,15 @@ function refreshReaderStatus() {
   notify('Refreshing...', 'info');
 }
 
-async function readCardData() {
+function readCardData() {
   addLog('info', 'Attempting to read card data...');
   document.getElementById('btnReadCard').classList.add('loading');
   
-  // Simulate card read with APDUs
   setTimeout(() => {
-    // Select MasterFile
     simulateAPDU('00A4040000');
-    
-    // Select Application (VISA)
     simulateAPDU('00A40400075A0000000310');
-    
-    // Get Response
     simulateAPDU('00C00000FF');
     
-    // Parse and display card data
     const cardData = parseCardData();
     displayCardPreview(cardData);
     
@@ -1019,7 +1019,6 @@ function simulateAPDU(apdu) {
 }
 
 function parseCardData() {
-  // Simulate extraction from card
   return {
     pan: '4539111111111111',
     expiry: '2512',
@@ -1037,13 +1036,15 @@ function displayCardPreview(cardData) {
   ).join('');
   
   const preview = document.getElementById('cardPreview');
+  const noMsg = document.getElementById('noCardMsg');
   preview.innerHTML = html;
   preview.style.display = 'block';
+  if (noMsg) noMsg.style.display = 'none';
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // X2 SCRIPT GENERATOR
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function generateX2Script() {
   const cardName = prompt('Enter card name (default: ZOOLANDER):') || 'ZOOLANDER';
   state.cardName = cardName;
@@ -1058,7 +1059,8 @@ function generateX2Script() {
   const pinblock = g('f_pinblock') || '';
   
   const customApdus = [];
-  document.querySelectorAll('.apdu-row').forEach(row => {
+  const apduRows = document.querySelectorAll('.apdu-row');
+  apduRows.forEach(row => {
     const input = row.querySelector('input[type="text"]');
     if (input && input.value.trim()) {
       customApdus.push(input.value.trim().toUpperCase());
@@ -1067,7 +1069,6 @@ function generateX2Script() {
 
   let lines = [];
 
-  // Header
   lines.push(`#NAME: ${cardName} X#`);
   lines.push(`establish_context`);
   lines.push(`enable_trace`);
@@ -1075,7 +1076,6 @@ function generateX2Script() {
   lines.push(`card_connect`);
   lines.push(``);
 
-  // Application Selection
   lines.push(`; ═══════════════════════════════════════════════════════`);
   lines.push(`; APPLICATION SELECTION & SETUP`);
   lines.push(`; ═══════════════════════════════════════════════════════`);
@@ -1085,27 +1085,21 @@ function generateX2Script() {
   lines.push(`send_apdu -sc 0 -APDU 00a40105`);
   lines.push(``);
 
-  // Application Load
   lines.push(`; Application Load & Configuration`);
   lines.push(`send_apdu -sc 0 -APDU 00A40102737300A4040005A000000003676F658408A000000003000000A559734A06072A864886FC6B01600C060A2A864886FC6B02020101630906072A864886FC6B03640B06092A864886FC6B040255650B06092B8510864864020103660C060A2B060104012A026E01029F6E061291111101009F6501FF`);
   lines.push(``);
 
-  // PIN Data
   if (pinblock) {
     lines.push(`; PIN DATA INSTALLATION`);
     lines.push(`send_apdu -sc 0 -APDU 00A40102090900B2010C00026A83`);
     lines.push(``);
   }
 
-  // Personalization Data
   lines.push(`; ═══════════════════════════════════════════════════════`);
   lines.push(`; CARD PERSONALIZATION DATA`);
   lines.push(`; ═══════════════════════════════════════════════════════`);
   
   lines.push(`; Cardholder Data Loading`);
-  const track1 = `%B${pan}^${name}^${expiry}${svc}0${t1disc}?`;
-  const track2 = `;${pan}=${expiry}${svc}${t2disc}?`;
-  
   const panHex = stringToHex(pan);
   const nameHex = stringToHex(name);
   const expiryHex = stringToHex(expiry);
@@ -1114,7 +1108,7 @@ function generateX2Script() {
   lines.push(``);
 
   lines.push(`; PAN & Cardholder Name Record`);
-  lines.push(`send_apdu -sc 0 -APDU 00A401023C3C00A4040007A00000000310102E6F2C8407A0000000031010A521500A564949534120${nameHex.substring(0,40)}8701015F2D02656EBF0C0A5F55025553420347${nameHex}`);
+  lines.push(`send_apdu -sc 0 -APDU 00A401023C3C00A4040007A00000000310102E6F2C8407A0000000031010A521500A564949534120${nameHex.substring(0, 40)}8701015F2D02656EBF0C0A5F55025553420347${nameHex}`);
   lines.push(``);
 
   lines.push(`; Application Properties`);
@@ -1134,7 +1128,6 @@ function generateX2Script() {
   lines.push(`send_apdu -sc 0 -APDU 00A401020C0C80CA9F3600059F3602009E`);
   lines.push(``);
 
-  // Key Management
   lines.push(`; ═══════════════════════════════════════════════════════`);
   lines.push(`; KEY MANAGEMENT & SECURITY`);
   lines.push(`; ═══════════════════════════════════════════════════════`);
@@ -1145,7 +1138,6 @@ function generateX2Script() {
   lines.push(`send_apdu -sc 0 -APDU 00a401021B1B80AE0000001400128001EF4980B68436958E5D06020A03A42000`);
   lines.push(``);
 
-  // Custom APDUs
   if (customApdus.length > 0) {
     lines.push(`; ═══════════════════════════════════════════════════════`);
     lines.push(`; CUSTOM APDU COMMANDS`);
@@ -1156,7 +1148,6 @@ function generateX2Script() {
     lines.push(``);
   }
 
-  // Cleanup
   lines.push(`; ═══════════════════════════════════════════════════════`);
   lines.push(`; CLEANUP & DISCONNECT`);
   lines.push(`; ═══════════════════════════════════════════════════════`);
@@ -1171,7 +1162,6 @@ function generateX2Script() {
   const content = lines.join('\n');
   state.x2Content = content;
 
-  // Render preview
   renderX2Preview(content);
   
   document.getElementById('scriptLineCount').textContent = lines.length + ' lines';
@@ -1189,9 +1179,9 @@ function generateX2Script() {
   notify('X2 script generated successfully', 'success');
 }
 
-// ─────────────────────────────────────────────────────────────────
-// IST FILE GENERATOR (J2A040 specific)
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
+// IST FILE GENERATOR
+// ─────────────────────────────────────────────────────────────────────────────────
 function generateISTFile() {
   const cardName = prompt('Enter card name (default: J2A040_CARD):') || 'J2A040_CARD';
   state.cardName = cardName;
@@ -1205,15 +1195,13 @@ function generateISTFile() {
   
   let lines = [];
 
-  // IST Header
   lines.push(`; ═══════════════════════════════════════════════════════════════════`);
-  lines.push(`; IST FILE FOR J2A040 JAVACARD - Generated by X2IST v3.0`);
+  lines.push(`; IST FILE FOR J2A040 JAVACARD - Generated by X2IST v3.0.1`);
   lines.push(`; Card: ${cardName}`);
   lines.push(`; Generated: ${new Date().toISOString()}`);
   lines.push(`; ═══════════════════════════════════════════════════════════════════`);
   lines.push(``);
 
-  // Card Profile Section
   lines.push(`.CARD_PROFILE`);
   lines.push(`  CARD_NAME = "${cardName}"`);
   lines.push(`  CARD_TYPE = "J2A040"`);
@@ -1221,7 +1209,6 @@ function generateISTFile() {
   lines.push(`  APPLET_VERSION = "1.0"`);
   lines.push(``);
 
-  // Card Identification
   lines.push(`.CARD_IDENTIFICATION`);
   lines.push(`  PAN = "${pan}"`);
   lines.push(`  EXPIRATION_DATE = "${expiry}"`);
@@ -1231,7 +1218,6 @@ function generateISTFile() {
   lines.push(`  AID = "${aid}"`);
   lines.push(``);
 
-  // EMV Data
   lines.push(`.EMV_DATA`);
   lines.push(`  TAG_5A = "${panToTag5A(pan)}"`);
   lines.push(`  TAG_5F20 = "${stringToHex(name)}"`);
@@ -1254,7 +1240,6 @@ function generateISTFile() {
   lines.push(`  TAG_5F2A = "${g('tag_5f2a') || '0840'}"`);
   lines.push(``);
 
-  // Processing Options
   lines.push(`.PROCESSING_OPTIONS`);
   lines.push(`  CVM_REQUIRED = "YES"`);
   lines.push(`  OFFLINE_PIN = "YES"`);
@@ -1265,7 +1250,6 @@ function generateISTFile() {
   lines.push(`  TERMINAL_VERIFICATION = "YES"`);
   lines.push(``);
 
-  // Security Configuration
   lines.push(`.SECURITY_CONFIG`);
   lines.push(`  ISSUER_SCRIPT_PROCESSING = "YES"`);
   lines.push(`  CDA_SUPPORT = "YES"`);
@@ -1274,7 +1258,6 @@ function generateISTFile() {
   lines.push(`  KEY_DERIVATION = "MASTERCARD"`);
   lines.push(``);
 
-  // Limits & Counters
   lines.push(`.LIMITS_COUNTERS`);
   lines.push(`  CVM_NO_LIMIT = "0"`);
   lines.push(`  ATC_LIMIT = "0000"`);
@@ -1282,14 +1265,12 @@ function generateISTFile() {
   lines.push(`  TRANSACTION_LIMIT = "999999999"`);
   lines.push(``);
 
-  // Keys Configuration
   lines.push(`.KEYS_CONFIGURATION`);
   lines.push(`  MK_AC = "0123456789ABCDEF0123456789ABCDEF"`);
   lines.push(`  MK_SMC = "FEDCBA9876543210FEDCBA9876543210"`);
   lines.push(`  MK_SMI = "0123456789ABCDEF0123456789ABCDEF"`);
   lines.push(``);
 
-  // Application Configuration
   lines.push(`.APPLICATION_CONFIG`);
   lines.push(`  IMPLICIT_SELECT = "NO"`);
   lines.push(`  DEFAULT_SELECTED = "YES"`);
@@ -1297,7 +1278,6 @@ function generateISTFile() {
   lines.push(`  MOBILE_CVM_CAPABLE = "NO"`);
   lines.push(``);
 
-  // Footer
   lines.push(`; ═══════════════════════════════════════════════════════════════════`);
   lines.push(`; END OF IST FILE`);
   lines.push(`; ═══════════════════════════════════════════════════════════════════`);
@@ -1305,7 +1285,6 @@ function generateISTFile() {
   const content = lines.join('\n');
   state.istContent = content;
 
-  // Render preview
   renderISTPreview(content);
   
   document.getElementById('istLineCount').textContent = lines.length + ' lines';
@@ -1324,14 +1303,13 @@ function generateISTFile() {
 }
 
 function panToTag5A(pan) {
-  // Convert PAN to BER-TLV format
   const hex = pan.split('').map(c => c.charCodeAt(0).toString(16)).join('');
   return hex.toUpperCase();
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // RENDER PREVIEWS
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function renderX2Preview(content) {
   const html = content
     .replace(/&/g,'&amp;').replace(/</g,'&lt;')
@@ -1352,9 +1330,9 @@ function renderISTPreview(content) {
   document.getElementById('istPreview').innerHTML = html;
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // CARD WRITE OPERATIONS
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function writeCardData() {
   if (!state.readerConnected) {
     notify('No reader connected', 'error');
@@ -1418,14 +1396,17 @@ function validateApdu() {
   notify('APDU format valid', 'success');
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // HELPER FUNCTIONS
-// ─────────────────────────────────────────────────────────────────
-function g(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
-function s(id, val) { const el = document.getElementById(id); if (el) el.value = val; }
+// ─────────────────────────────────────────────────────────────────────────────────
+function g(id) { 
+  const el = document.getElementById(id); 
+  return el ? el.value.trim() : ''; 
+}
 
-function toHex(str) {
-  return str.split('').map(c => c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')).join('');
+function s(id, val) { 
+  const el = document.getElementById(id); 
+  if (el) el.value = val; 
 }
 
 function stringToHex(str) {
@@ -1451,18 +1432,17 @@ function encodePin() {
   notify('PIN block encoded', 'success');
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // APDU MANAGEMENT
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function addAPDU() {
   const list = document.getElementById('apduList');
-  const id = 'apdu_' + Date.now();
   const div = document.createElement('div');
   div.className = 'apdu-row';
   div.style.marginBottom = '8px';
   div.innerHTML = `
     <div style="display:flex;gap:8px">
-      <input type="text" class="field" placeholder="00A4040005A000000003" style="flex:1;background:var(--bg);border:1px solid var(--border2);padding:8px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent2)">
+      <input type="text" placeholder="00A4040005A000000003" style="flex:1;background:var(--bg);border:1px solid var(--border2);padding:8px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent2)">
       <button class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
     </div>
   `;
@@ -1479,7 +1459,7 @@ function loadCommonAPDUs() {
   document.getElementById('apduList').innerHTML = common.map(apdu => `
     <div class="apdu-row" style="margin-bottom:8px">
       <div style="display:flex;gap:8px">
-        <input type="text" class="field" value="${apdu}" style="flex:1;background:var(--bg);border:1px solid var(--border2);padding:8px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent2)">
+        <input type="text" value="${apdu}" style="flex:1;background:var(--bg);border:1px solid var(--border2);padding:8px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent2)">
         <button class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
       </div>
     </div>
@@ -1502,7 +1482,7 @@ function loadJ2A040APDUs() {
   document.getElementById('apduList').innerHTML = j2a040.map(apdu => `
     <div class="apdu-row" style="margin-bottom:8px">
       <div style="display:flex;gap:8px">
-        <input type="text" class="field" value="${apdu}" style="flex:1;background:var(--bg);border:1px solid var(--border2);padding:8px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent2)">
+        <input type="text" value="${apdu}" style="flex:1;background:var(--bg);border:1px solid var(--border2);padding:8px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--accent2)">
         <button class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.remove()">✕</button>
       </div>
     </div>
@@ -1510,9 +1490,9 @@ function loadJ2A040APDUs() {
   addLog('info', 'J2A040 APDUs loaded');
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // TEMPLATES
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function loadTemplate(type) {
   const templates = {
     visa_classic: {
@@ -1563,11 +1543,11 @@ function loadTemplate(type) {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // LOGGING
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function addLog(type, msg) {
-  const now = new Date().toTimeString().substring(0,8);
+  const now = new Date().toTimeString().substring(0, 8);
   const div = document.createElement('div');
   div.className = 'log-line';
   div.innerHTML = `<span class="log-time">${now}</span><span class="log-${type}">${msg}</span>`;
@@ -1577,19 +1557,22 @@ function addLog(type, msg) {
   state.log.push({ time: now, type, msg });
 }
 
-function clearLog() { document.getElementById('mainLog').innerHTML = ''; state.log = []; }
+function clearLog() { 
+  document.getElementById('mainLog').innerHTML = ''; 
+  state.log = []; 
+}
 
 function exportLog() {
-  const txt = state.log.map(l=>`[${l.time}] [${l.type.toUpperCase()}] ${l.msg}`).join('\n');
+  const txt = state.log.map(l => `[${l.time}] [${l.type.toUpperCase()}] ${l.msg}`).join('\n');
   const a = document.createElement('a');
   a.href = 'data:text/plain,' + encodeURIComponent(txt);
   a.download = 'x2ist_log.txt';
   a.click();
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // FILE OPERATIONS
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 function downloadX2() {
   if (!state.x2Content) { generateX2Script(); }
   const fname = state.cardName + '.x2';
@@ -1604,8 +1587,8 @@ function downloadX2() {
 
 function copyX2() {
   if (!state.x2Content) { generateX2Script(); }
-  navigator.clipboard.writeText(state.x2Content).then(()=>{
-    notify('X2 script copied to clipboard','success');
+  navigator.clipboard.writeText(state.x2Content).then(() => {
+    notify('X2 script copied to clipboard', 'success');
     addLog('success', 'X2 content copied');
   });
 }
@@ -1624,16 +1607,16 @@ function downloadIST() {
 
 function copyIST() {
   if (!state.istContent) { generateISTFile(); }
-  navigator.clipboard.writeText(state.istContent).then(()=>{
-    notify('IST file copied to clipboard','success');
+  navigator.clipboard.writeText(state.istContent).then(() => {
+    notify('IST file copied to clipboard', 'success');
     addLog('success', 'IST content copied');
   });
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // NOTIFICATIONS
-// ─────────────────────────────────────────────────────────────────
-function notify(msg, type='info') {
+// ─────────────────────────────────────────────────────────────────────────────────
+function notify(msg, type = 'info') {
   const wrap = document.getElementById('notify');
   const el = document.createElement('div');
   el.className = 'notif ' + (type === 'success' ? 'success' : type === 'warn' ? 'warn' : type === 'error' ? 'error' : '');
@@ -1642,10 +1625,10 @@ function notify(msg, type='info') {
   setTimeout(() => el.remove(), 3500);
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────────
 // INITIALIZATION
-// ─────────────────────────────────────────────────────────────────
-addLog('info', 'X2 JavaCard Writer Enhanced v3.0.0 initialized');
+// ─────────────────────────────────────────────────────────────────────────────────
+addLog('info', 'X2 JavaCard Writer Enhanced v3.0.1 initialized');
 addLog('info', 'Full J2A040 support with read/write capabilities');
 addLog('info', 'Ready to connect to card reader');
 
